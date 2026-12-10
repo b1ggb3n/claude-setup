@@ -47,6 +47,6 @@ One self-contained prompt (the model has no context from this session):
   names) are always checked against the primary source first.
 - Give the user findings with sources, grouped, and say which fit their
   setup. If the research is for a project, put the findings in its docs
-  (`docs/DECISIONS.md` for a choice, or a note in `docs/`), not just chat.
+  (`docs/RESEARCH.md`, and `docs/DECISIONS.md` for a choice), not just chat.
 - If the call fails (not logged in, limit reached, empty reply), say so in
   one line and offer single-model research as above.

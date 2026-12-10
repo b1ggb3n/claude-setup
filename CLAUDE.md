@@ -21,6 +21,9 @@ The rules for every AI agent here are in `~/AGENTS.md` and its modules in
   from `~/agents/templates/`, fills in the name and date, and adds the
   project's line to `INDEX.md`.
 - To end a phase or a session, use the `wrap` skill (`/wrap`).
+- A project whose files don't follow the standard (made earlier, or under
+  another system): convert it with the `adopt` skill (`/adopt`). The
+  standard wins; never adapt it to the old files.
 - "What's open?": the `status` skill. `~/agents/root-todo.py` builds a list
   of every project's next task into `~/TODO.md`.
 - To retire a project: `/archive-project <name>` moves it to `archive/` in

@@ -8,8 +8,9 @@ disable-model-invocation: true
 
 `$ARGUMENTS` is the project name. Projects live in the projects root (the
 folder named in `~/agents/projects-root.txt`, default `~/projects`); the
-archive is `archive/` inside it, made on first use. Every step that stops,
-deletes or moves something needs the user's go first.
+archive is `archive/` inside it, made on first use. Every step that stops or
+moves something needs the user's go first. Nothing is deleted: the project
+may not be in git, so this could be the only copy.
 
 ## 1. Survey (read-only)
 
@@ -21,24 +22,25 @@ any). Collect:
 - **Secrets** it uses: file paths only, from its docs; never open them.
 - **Open tasks** in `TODO.md` that someone may still want.
 
-Show the user one short list: what will stop, what gets folded into the
-README, where the folder goes. Wait for a yes. Then run the script with
-`--dry-run` (step 3) and show its plan.
+Secrets: don't open, move or delete them. List them by path for the user to
+revoke or move, and wait until they say it's handled.
 
-## 2. Fold the docs
+## 2. Show the plan and ask once
 
-Archived projects keep only their README plus `docs/` (the standard,
-`~/agents/projects.md`). Add a `## Archived` section to `README.md`:
+An archived project keeps its README and all of `docs/`, with its last
+`PROJECT.md` and `TODO.md` unchanged in `docs/final/` (the standard,
+`~/agents/projects.md`). Draft a `## Archived` section for `README.md`:
 
 - What it was and why it stopped (one or two lines).
 - Last state, from the `State:` line and the last Status entries.
 - Open tasks that were left, from `TODO.md`, one line each.
 - What is left elsewhere (accounts, installed tools, files outside the
   folder) and how to revive it.
+- Where the full record is: `docs/final/`.
 
-Then delete `PROJECT.md` and `TODO.md`. Secrets: don't open, move or delete
-them; list them by path for the user to revoke or move, and wait until they
-say it's handled.
+Run the script in step 3 with `--dry-run`. Show the user, together: what
+will stop, the drafted section, and the script's plan. Ask once and wait for
+a clear yes. Then stop what it runs and add the section to `README.md`.
 
 ## 3. Move it and record it
 
@@ -51,11 +53,12 @@ Windows (PowerShell):
     $cfg = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { "$HOME\.claude" }
     py -3 "$cfg\skills\archive-project\scripts\archive_project.py" <name> --reason "<why it stopped>"
 
-Add `--dry-run` first. The script creates `archive/` and its `README.md`
-when missing, refuses if `archive/<name>` exists, moves the folder, adds a
-row (name, date, reason) to `archive/README.md`, and moves the project's
-line in the root `INDEX.md` from `## Projects` to `## Archive`, keeping
-its goal.
+The script creates `archive/` and its `README.md` when missing, refuses if
+`archive/<name>` exists, moves the folder, moves `PROJECT.md` and `TODO.md`
+unchanged to `docs/final/`, adds a row (name, date, reason) to
+`archive/README.md`, and moves the project's line in the root `INDEX.md`
+from `## Projects` to `## Archive`, keeping its goal. With `--dry-run` it
+only prints that plan.
 
 If the projects root is a git repo, the move shows as deletions and new
 files; don't commit unless the user asks.

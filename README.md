@@ -40,6 +40,9 @@ how the pieces fit.
 | `agents/projects.md` | The project standard: the files, the `State:` line, the TODO format, phases and wrap-up. | Starting a project, changing its docs, ending a session. |
 | `agents/working.md` | How to work with the user: when to act and when to ask, tests first, keeping usage down. | All the time. |
 | `agents/secrets.md` | How to treat credentials, `.env` files and keys. | Anywhere near a secret. |
+| `agents/adopting.md` | How to bring an older project into the standard: the standard wins, where each kind of old content goes, how to convert without losing anything. | A project made before the standard, or under another system. |
+| `agents/reasons.md` | Why each rule in the standard exists. | Someone asks why, or before changing a rule. |
+| `agents/doc-drop-check.py` | Lists sentences of old docs that are missing from the new ones. | After moving, splitting or merging docs. |
 | `agents/templates/` | The starting text for every project file. | Used by `new-project`. |
 | `agents/root-todo.py` | Builds one list of every project's state and next task into `~/TODO.md`. | Used by `status` and `/wrap`; run it any time. |
 
@@ -52,7 +55,8 @@ how the pieces fit.
 | `status` | Lists every project by state: priority first, then your tasks, active, waiting and paused; suggests the next task. | "What's open?", start of the day, choosing what to work on. |
 | `second-opinion` | Sends a diff, plan or idea to another model for review, checks each finding, fixes only the confirmed ones. Needs another model's CLI (`codex`, `gemini`, `agy`, or similar). | After a build step, before calling it done; for math or logic checks; "what would another model think?" |
 | `research` | Asks another model a research question, brings back findings with sources, checks the ones that matter. Needs another model's CLI. | Open questions, docs lookups, comparisons, "look into X". |
-| `archive-project` | Folds a finished project's state into its README, moves it into `archive/`, and updates `INDEX.md` and `archive/README.md`. | `/archive-project <name>` when a project is done or dropped. Manual only. |
+| `adopt` | Reads an older project, writes a plan mapping its files to the standard set, and on your yes converts it, keeping the old files in `docs/pre-standard/`. | `/adopt` in a project whose files don't follow the standard. |
+| `archive-project` | Adds a summary to a finished project's README, moves it into `archive/` with its last `PROJECT.md` and `TODO.md` kept in `docs/final/`, and updates `INDEX.md` and `archive/README.md`. | `/archive-project <name>` when a project is done or dropped. Manual only. |
 
 ### Hooks (run on their own)
 

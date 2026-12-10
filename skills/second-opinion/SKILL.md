@@ -1,6 +1,6 @@
 ---
 name: second-opinion
-description: Get another model to review a diff, a plan or an idea, then check its findings. Use after a build step before calling it done, for math or formula checks, and when the user asks for a critique, a review by another model, or "what would another model think".
+description: Get another model to review a diff, a plan or an idea, then check its findings. Use after a build step before calling it done, before offering the user new or changed rule text to approve (project standard, `AGENTS.md`, modules, skills), for math or formula checks, and when the user asks for a critique, a review by another model, or "what would another model think".
 ---
 
 # Second opinion from another model

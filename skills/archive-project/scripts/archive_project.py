@@ -4,9 +4,11 @@
 Usage: archive_project.py <name> --reason "<why it stopped>" [--dry-run]
 <root> is the projects root (~/agents/projects-root.txt, default ~/projects).
 Creates <root>/archive/ and its README.md when missing, refuses when
-archive/<name> exists, moves the folder, adds a row to archive/README.md and
-moves the project's line in <root>/INDEX.md from "## Projects" to "## Archive".
-Folding PROJECT.md into the README is done before this, by the skill.
+archive/<name> exists, moves the folder, moves its PROJECT.md and TODO.md
+unchanged to docs/final/, adds a row to archive/README.md and moves the
+project's line in <root>/INDEX.md from "## Projects" to "## Archive".
+Nothing is deleted; if a step fails, everything goes back where it was.
+The README's "## Archived" section is written before this, by the skill.
 """
 import argparse
 import os
@@ -18,13 +20,16 @@ from datetime import date
 HOME = os.path.expanduser("~")
 ARCHIVE_README = """# Archive
 
-Retired projects, one folder each. Each keeps its README: what it was, why
-it stopped, its last state and how to revive it. Added by the
-`archive-project` skill; newest last.
+Retired projects, one folder each. Each keeps its README (what it was, why
+it stopped, how to revive it) and `docs/`, with its last `PROJECT.md` and
+`TODO.md` unchanged in `docs/final/`. Added by the `archive-project` skill;
+newest last.
 
 | Project | Archived | Why it stopped |
 |---|---|---|
 """
+
+KEPT = ("PROJECT.md", "TODO.md")  # moved to docs/final/
 
 
 def projects_root():
@@ -43,8 +48,11 @@ def read(path):
 
 
 def write(path, text):
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
+    """Write beside the file, then swap, so a failure never leaves half a file."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
+    os.replace(tmp, path)
 
 
 def update_index(text, name, today):
@@ -90,6 +98,21 @@ def add_row(text, row):
     return "".join(lines)
 
 
+def keep_final(project, names, undo):
+    """Move the named files unchanged into docs/final/, adding to undo each
+    step that takes it back."""
+    docs = os.path.join(project, "docs")
+    final = os.path.join(docs, "final")
+    for d in (docs, final) if names else ():
+        if not os.path.isdir(d):
+            os.mkdir(d)
+            undo.append((os.rmdir, d))
+    for n in names:
+        old, new = os.path.join(project, n), os.path.join(final, n)
+        shutil.move(old, new)
+        undo.append((shutil.move, new, old))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("name")
@@ -109,11 +132,17 @@ def main():
         raise SystemExit(f"no project folder {src}; nothing changed")
     if os.path.exists(dest):
         raise SystemExit(f"{dest} already exists; nothing changed")
+    kept = [n for n in KEPT if os.path.isfile(os.path.join(src, n))]
+    for n in kept:
+        if os.path.lexists(os.path.join(src, "docs", "final", n)):
+            raise SystemExit(f"{src}/docs/final/{n} already exists; nothing changed")
     reason = a.reason.replace("|", "/").replace("\n", " ").strip()
     plan = []
     if not os.path.isdir(archive):
         plan.append(f"create {archive} with README.md")
     plan.append(f"move {src} to {dest}")
+    if kept:
+        plan.append(f"move {' and '.join(kept)} unchanged to docs/final/ inside it")
     plan.append(f"add a row to {readme}")
     plan.append(f"move its line in {index} to ## Archive" if os.path.exists(index)
                 else f"create {index} with its line under ## Archive")
@@ -127,13 +156,22 @@ def main():
     new_index = update_index(old_index, a.name, today)
     os.makedirs(archive, exist_ok=True)
     shutil.move(src, dest)
+    undo = [(shutil.move, dest, src)]
     try:
+        keep_final(dest, kept, undo)
         write(readme, new_readme)
         write(index, new_index)
-    except OSError:
-        shutil.move(dest, src)  # put the project back
-        if os.path.exists(readme):
-            write(readme, old_readme)
+    except OSError as e:
+        try:
+            for step, *args in reversed(undo):
+                step(*args)
+            if os.path.exists(readme):
+                write(readme, old_readme)
+        except OSError as e2:
+            raise SystemExit(
+                f"stopped halfway: {e}; putting it back failed too: {e2}\n"
+                f"Nothing was deleted. Look in {src} and {dest}; PROJECT.md and "
+                "TODO.md are at the top of the folder or in docs/final/.")
         raise
     print("\n".join(plan))
     return 0

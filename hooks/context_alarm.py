@@ -7,7 +7,20 @@ the threshold. Never prints transcript content.
 """
 import json, os, sys
 
-THRESHOLD = int(os.environ.get("CONTEXT_ALARM_TOKENS", "200000"))
+DEFAULT_THRESHOLD = 200000
+
+
+def threshold():
+    # A bad value must not crash a hook that runs on every turn, and zero or
+    # below would fire on an empty transcript.
+    try:
+        value = int(os.environ.get("CONTEXT_ALARM_TOKENS", DEFAULT_THRESHOLD))
+    except ValueError:
+        return DEFAULT_THRESHOLD
+    return value if value > 0 else DEFAULT_THRESHOLD
+
+
+THRESHOLD = threshold()
 TAIL_BYTES = 4 * 1024 * 1024
 
 
@@ -32,10 +45,11 @@ def scan(lines):
             r = json.loads(line)
         except Exception:
             continue
-        if r.get("isSidechain"):
+        if not isinstance(r, dict) or r.get("isSidechain"):
             continue
-        u = (r.get("message") or {}).get("usage")
-        if r.get("type") == "assistant" and u:
+        m = r.get("message")
+        u = m.get("usage") if isinstance(m, dict) else None
+        if r.get("type") == "assistant" and isinstance(u, dict) and u:
             return sum(u.get(k) or 0 for k in (
                 "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
     return 0
